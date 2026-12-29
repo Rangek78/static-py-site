@@ -1,6 +1,6 @@
 import unittest
 
-from inline_markdown import split_nodes_delimiter
+from inline_markdown import split_nodes_delimiter, extract_markdown_links, extract_markdown_images
 from textnode import TextNode, TextType
 
 
@@ -10,7 +10,7 @@ class TestTextNodeSplitNodes(unittest.TestCase):
         split = split_nodes_delimiter([node], "`", TextType.CODE)
         split = split_nodes_delimiter(split, "**", TextType.BOLD)
         split = split_nodes_delimiter(split, "_", TextType.ITALIC)
-
+        
         self.assertEqual([
             TextNode("This text has some ", TextType.TEXT, None),
             TextNode("inline code", TextType.CODE, None),
@@ -59,6 +59,40 @@ class TestTextNodeSplitNodes(unittest.TestCase):
             TextNode("This text is completely bold", TextType.BOLD, None)
         ],
         split)
+
+    def test_extract_markdown_images(self):
+        matches = extract_markdown_images(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png)"
+        )
+        self.assertListEqual([("image", "https://i.imgur.com/zjjcJKZ.png")], matches)
+
+    def test_extract_multiple_markdown_images(self):
+        matches = extract_markdown_images(
+            "This is text with one ![image](https://i.imgur.com/zjjcJKZ.png), two ![image](https://i.imgur.com/zjjcJKZ.png) and three ![image](https://i.imgur.com/zjjcJKZ.png)"
+        )
+        self.assertListEqual([("image", "https://i.imgur.com/zjjcJKZ.png"), ("image", "https://i.imgur.com/zjjcJKZ.png"), ("image", "https://i.imgur.com/zjjcJKZ.png")], matches)
+
+    def test_extract_markdown_links(self):
+        matches = extract_markdown_links(
+            "This is text with a [link](https://youtube.com)"
+        )
+        self.assertListEqual([("link", "https://youtube.com")], matches)
+
+    def test_extract_multiple_markdown_links(self):
+        matches = extract_markdown_links(
+            "This is text with one [link](https://youtube.com), two [link](https://youtube.com) and three [link](https://youtube.com)"
+        )
+        self.assertListEqual([("link", "https://youtube.com"), ("link", "https://youtube.com"), ("link", "https://youtube.com")], matches)
+
+    def test_extract_link_and_image(self):
+        matches = extract_markdown_images(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and also a [link](https://youtube.com)"
+        )
+        self.assertListEqual([("image", "https://i.imgur.com/zjjcJKZ.png")], matches)
+        matches = extract_markdown_links(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and also a [link](https://youtube.com)"
+        )
+        self.assertListEqual([("link", "https://youtube.com")], matches)
 
 if __name__ == "__main__":
     unittest.main()
