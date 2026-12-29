@@ -1,6 +1,6 @@
 import unittest
 
-from inline_markdown import split_nodes_delimiter, extract_markdown_links, extract_markdown_images, split_nodes_image, split_nodes_link
+from inline_markdown import split_nodes_delimiter, extract_markdown_links, extract_markdown_images, split_nodes_image, split_nodes_link, text_to_textnodes
 from textnode import TextNode, TextType
 
 
@@ -10,7 +10,7 @@ class TestTextNodeSplitNodes(unittest.TestCase):
         split = split_nodes_delimiter([node], "`", TextType.CODE)
         split = split_nodes_delimiter(split, "**", TextType.BOLD)
         split = split_nodes_delimiter(split, "_", TextType.ITALIC)
-        
+
         self.assertEqual([
             TextNode("This text has some ", TextType.TEXT, None),
             TextNode("inline code", TextType.CODE, None),
@@ -164,5 +164,36 @@ class TestTextNodeSplitNodes(unittest.TestCase):
             new_nodes,
         )
 
+    def test_text_to_textnode(self):
+        text = "This is **text** with an _italic_ word and a `code block` and an ![obi wan image](https://i.imgur.com/fJRm4Vk.jpeg) and a [link](https://boot.dev)"
+        nodes = text_to_textnodes(text)
+        self.assertListEqual(nodes,
+                             [
+                                TextNode("This is ", TextType.TEXT),
+                                TextNode("text", TextType.BOLD),
+                                TextNode(" with an ", TextType.TEXT),
+                                TextNode("italic", TextType.ITALIC),
+                                TextNode(" word and a ", TextType.TEXT),
+                                TextNode("code block", TextType.CODE),
+                                TextNode(" and an ", TextType.TEXT),
+                                TextNode("obi wan image", TextType.IMAGE, "https://i.imgur.com/fJRm4Vk.jpeg"),
+                                TextNode(" and a ", TextType.TEXT),
+                                TextNode("link", TextType.LINK, "https://boot.dev"),
+                            ])
+
+    def test_text_to_textnode_nested(self):
+        text = "This is **text** with an _italic and some `code`_ word and a `code block` and an ![obi wan image](https://i.imgur.com/fJRm4Vk.jpeg) and a [link](https://boot.dev)"
+        with self.assertRaises(ValueError) as e:
+            text_to_textnodes(text)
+        self.assertEqual(str(e.exception), "invalid markdown syntax")
+
+    def test_text_to_textnode_link(self):
+        text = "This is a [link](https://boot.dev)"
+        nodes = text_to_textnodes(text)
+        self.assertListEqual(nodes,
+                             [
+                                TextNode("This is a ", TextType.TEXT),
+                                TextNode("link", TextType.LINK, "https://boot.dev"),
+                            ])
 if __name__ == "__main__":
     unittest.main()
