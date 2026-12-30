@@ -4,7 +4,7 @@ from block_markdown import *
 from pathlib import Path
 
 def main() -> None:
-    basepath: str = sys.argv[1] if len(sys.argv) > 1 else "./"
+    basepath: str = sys.argv[1] if len(sys.argv) > 1 else "/"
 
     try:
         clean_copy("static", "docs", False)
