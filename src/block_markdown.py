@@ -1,4 +1,8 @@
 from enum import Enum
+from htmlnode import *
+from inline_markdown import *
+from textnode import *
+
 
 class BlockType(Enum):
     PARAGRAPH = "paragraph"
@@ -55,4 +59,62 @@ def block_to_block_type(block) -> BlockType:
                     return BlockType.PARAGRAPH
             return BlockType.ORDERED_LIST
     return BlockType.PARAGRAPH
+
+def markdown_to_html_node(markdown: str) -> ParentNode:
+    blocks: list[str] = markdown_to_blocks(markdown)
+    block_nodes: list[ParentNode] = []
+    for block in blocks:
+        block_type: BlockType = block_to_block_type(block)
+        block_nodes.append(block_to_HTMLNode(block, block_type))
+    parent_node = ParentNode("div", children=block_nodes)
+    return parent_node
+
+def block_to_HTMLNode(block: str, block_type: BlockType) -> ParentNode:
+    match block_type:
+        case BlockType.PARAGRAPH:
+            lines = ""
+            child_nodes = []
+            texts = block.splitlines()
+            for text in texts:
+                lines += f"{text.strip()+" "}"
+            return ParentNode("p", children=text_to_children(lines.strip()))
+        case BlockType.QUOTE:
+            lines = ""
+            child_nodes = []
+            texts = block.splitlines()
+            for text in texts:
+                if len(text) > 1:
+                    child_nodes.append(ParentNode("p", children=text_to_children(f"{text.split("> ", 1)[1]}".strip())))
+            return ParentNode("blockquote", children=child_nodes)
+        case BlockType.UNORDERED_LIST:
+            lines = ""
+            child_nodes = []
+            texts = block.splitlines()
+            for text in texts:
+                child_nodes.append(ParentNode("li", children=text_to_children(f"{text.split("- ", 1)[1]}")))
+            return ParentNode("ul", children=child_nodes)
+        case BlockType.ORDERED_LIST:
+            lines = ""
+            child_nodes = []
+            texts = block.splitlines()
+            for text in texts:
+                child_nodes.append(ParentNode("li", children=text_to_children(f"{text.split(". ", 1)[1]}")))
+            return ParentNode("ol", children=child_nodes)
+        case BlockType.CODE:
+            child_node = text_node_to_html_node(TextNode(block[4:-3], TextType.TEXT))
+            parent_node = ParentNode("pre", [ParentNode("code", [child_node])])
+            return parent_node
+        case BlockType.HEADING:
+            for i in range(1, len(block)):
+                if block[i] == " ":
+                    return ParentNode(f"h{i}", children=text_to_children(f"{block.split(" ", 1)[1]}"))
+    raise Exception("Unknown BlockType")
+
+
+def text_to_children(text: str) -> list[LeafNode]:
+    text_nodes: list[TextNode] = text_to_textnodes(text)
+    children_nodes: list[LeafNode] = []
+    for text_node in text_nodes:
+        children_nodes.append(text_node_to_html_node(text_node))
+    return children_nodes
 
