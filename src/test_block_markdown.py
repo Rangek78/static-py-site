@@ -1,6 +1,6 @@
 import unittest
 
-from block_markdown import markdown_to_blocks, block_to_block_type, BlockType
+from block_markdown import markdown_to_blocks, block_to_block_type, extract_title, BlockType
 
 class TestBlockMarkdown(unittest.TestCase):
     def test_markdown_to_blocks(self):
@@ -210,6 +210,28 @@ invalid
                 BlockType.PARAGRAPH,
             ]
         )
+
+    def test_extract_title(self):
+        block = "# Heading extracted"
+        title = extract_title(block)
+        self.assertEqual("Heading extracted", title)
+
+    def test_extract_title_among_text(self):
+        block = """
+This text will not be extracted
+
+`this won't either`
+
+###   Especially this one   
+
+#  Now this, this is going to be extracted nicely    
+
+```
+code block
+```
+"""
+        title = extract_title(block)
+        self.assertEqual("Now this, this is going to be extracted nicely", title)
 
 if __name__ == "__main__":
     unittest.main()

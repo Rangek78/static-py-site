@@ -118,3 +118,9 @@ def text_to_children(text: str) -> list[LeafNode]:
         children_nodes.append(text_node_to_html_node(text_node))
     return children_nodes
 
+def extract_title(markdown: str) -> str:
+    blocks: list[str] = markdown_to_blocks(markdown)
+    for block in blocks:
+        if block_to_block_type(block) == BlockType.HEADING and block[1] == " ":
+            return block[2:].strip()
+    raise Exception("No header h1 found")
