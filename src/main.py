@@ -1,13 +1,15 @@
 from textnode import *
 import shutil, os, sys
 from block_markdown import *
+from pathlib import Path
 
 def main() -> None:
     basepath: str = sys.argv[1] if len(sys.argv) > 1 else "./"
 
     try:
         clean_copy("static", "public", False)
-        generate_page("content/index.md", "template.html", "public/index.html", basepath)
+        # generate_page("content/index.md", "template.html", "public/index.html")
+        generate_pages_recursive("content", "template.html", "public", basepath)
     except Exception as e:
         print(e)
 
@@ -51,5 +53,24 @@ def generate_page(from_path: str, template_path: str, dest_path: str, basepath: 
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
     with open(dest_path, 'w') as f:
         f.write(template)
+
+def generate_pages_recursive(dir_path_content, template_path: str, dest_dir_path, basepath: str) -> None:
+    template: str = Path(template_path).read_text()
+    for entry in Path(dir_path_content).iterdir():
+        if entry.is_file() and entry.suffix == ".md":
+            md: str = entry.read_text()
+            html: str = markdown_to_html_node(md).to_html()
+            title: str = extract_title(md)
+            template = template.replace("{{ Title }}", title)
+            template = template.replace("{{ Content }}", html)
+            template = template.replace('href="/', f'href="{basepath}')
+            final_html = template.replace('src="/', f'src="{basepath}')
+
+            file: Path= Path(dest_dir_path) / Path(f"{entry.stem}.html")
+            file.write_text(final_html)
+        else:
+            dst_path: Path = Path(dest_dir_path) / Path(entry.name)
+            dst_path.mkdir()
+            generate_pages_recursive(entry, template_path, dst_path, basepath)
 
 main()
