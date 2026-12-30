@@ -7,9 +7,9 @@ def main() -> None:
     basepath: str = sys.argv[1] if len(sys.argv) > 1 else "./"
 
     try:
-        clean_copy("static", "public", False)
+        clean_copy("static", "docs", False)
         # generate_page("content/index.md", "template.html", "public/index.html")
-        generate_pages_recursive("content", "template.html", "public", basepath)
+        generate_pages_recursive("content", "template.html", "docs", basepath)
     except Exception as e:
         print(e)
 
